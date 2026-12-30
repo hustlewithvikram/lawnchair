@@ -180,21 +180,39 @@ public class RectFSpringAnim extends ReleaseCheck {
             }
 
             if (mRectXSpring != null) {
-                mRectXSpring.animateToFinalPosition(mTargetRect.centerX());
+                float targetX = mTargetRect.centerX();
+                if (mRectXSpring.isRunning()) {
+                    // animateToFinalPosition() queues a pending destination while the spring is
+                    // running. The workspace target moves every frame during swipe-to-home, so
+                    // repeatedly queuing it makes the app window lag behind the icon and then jump.
+                    // Update the active SpringForce directly to keep the window attached to the
+                    // icon's current position.
+                    mRectXSpring.getSpring().setFinalPosition(targetX);
+                } else {
+                    mRectXSpring.animateToFinalPosition(targetX);
+                }
                 mRectXAnimEnded = false;
             }
 
             if (mRectYSpring != null) {
+                float targetY;
                 switch (mTracking) {
                     case TRACKING_TOP:
-                        mRectYSpring.animateToFinalPosition(mTargetRect.top);
+                        targetY = mTargetRect.top;
                         break;
                     case TRACKING_BOTTOM:
-                        mRectYSpring.animateToFinalPosition(mTargetRect.bottom);
+                        targetY = mTargetRect.bottom;
                         break;
                     case TRACKING_CENTER:
-                        mRectYSpring.animateToFinalPosition(mTargetRect.centerY());
+                    default:
+                        targetY = mTargetRect.centerY();
                         break;
+                }
+                if (mRectYSpring.isRunning()) {
+                    // Keep vertical tracking synchronized with the live workspace target.
+                    mRectYSpring.getSpring().setFinalPosition(targetY);
+                } else {
+                    mRectYSpring.animateToFinalPosition(targetY);
                 }
                 mRectYAnimEnded = false;
             }
