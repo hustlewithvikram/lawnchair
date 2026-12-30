@@ -34,7 +34,7 @@ jobs:
       - name: Set up Gradle and cache dependencies
         uses: gradle/actions/setup-gradle@v6
         with:
-          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          cache-encryption-key: Da25KUVSE5jbGds2zXmfXw==
 
       - name: Build debug APK
         run: ./gradlew assembleLawnWithQuickstepGithubDebug --build-cache --configuration-cache --parallel --max-workers=4
