@@ -222,34 +222,39 @@ class ScalingWorkspaceRevealAnim(
         // To avoid awkward jumps in icon position, we want the sibling animation to always be
         // targeting the current position. Since we can't easily access this, instead we calculate
         // it using the animation of the whole of home.
-        // We start by caching the final target position, as this is the base for the transforms.
+        // Cache the target and transformation objects: this callback runs on every animation frame,
+        // so allocating RectF and Matrix instances here creates avoidable garbage and frame-time
+        // pressure during the swipe-to-home transition.
         val originalTarget = RectF(windowTargetRect)
+        val transformedTarget = RectF()
+        val workspaceTransform = Matrix()
+        val inverseScaleTransform = Matrix()
         animation.addOnFrameListener {
-            val transformed = RectF(originalTarget)
+            transformedTarget.set(originalTarget)
 
             // First we scale down using the same pivot as the workspace scale, so we find the
             // correct position AND size.
-            transformed.transform(
-                Matrix().apply {
-                    setScale(workspace.scaleX, workspace.scaleY, workspace.pivotX, workspace.pivotY)
-                }
+            workspaceTransform.setScale(
+                workspace.scaleX,
+                workspace.scaleY,
+                workspace.pivotX,
+                workspace.pivotY,
             )
+            transformedTarget.transform(workspaceTransform)
+
             // Then we scale back up around the center of the current position. This is because the
             // icon animation behaves poorly if it is given a target that is smaller than the size
             // of the icon.
-            transformed.transform(
-                Matrix().apply {
-                    setScale(
-                        1 / workspace.scaleX,
-                        1 / workspace.scaleY,
-                        transformed.centerX(),
-                        transformed.centerY(),
-                    )
-                }
+            inverseScaleTransform.setScale(
+                1 / workspace.scaleX,
+                1 / workspace.scaleY,
+                transformedTarget.centerX(),
+                transformedTarget.centerY(),
             )
+            transformedTarget.transform(inverseScaleTransform)
 
-            if (transformed != windowTargetRect) {
-                windowTargetRect?.set(transformed)
+            if (transformedTarget != windowTargetRect) {
+                windowTargetRect?.set(transformedTarget)
                 siblingAnimation?.onTargetPositionChanged()
             }
         }
