@@ -1,0 +1,48 @@
+name: Fast Debug APK
+
+on:
+  push:
+    branches:
+      - 16-dev
+  workflow_dispatch:
+
+concurrency:
+  group: fast-debug-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apk:
+    name: Build GitHub Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+          fetch-depth: 1
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 21
+
+      - name: Set up Gradle and cache dependencies
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
+      - name: Build debug APK
+        run: ./gradlew assembleLawnWithQuickstepGithubDebug --build-cache --configuration-cache --parallel --max-workers=4
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: Lawnchair-GitHub-Debug-${{ github.run_number }}
+          path: build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 7
